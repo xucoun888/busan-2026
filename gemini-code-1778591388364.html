@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>2026 釜山之旅 💜</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        :root {
+            --bg: #F5F3F7; 
+            --card: #FFFFFF; 
+            --accent: #B2A4BF; /* 莫蘭迪紫 */
+            --text-dark: #5D5461; 
+            --text-light: #A69BA8; 
+            --danger: #FF6B6B; 
+            --success: #9B89B3; 
+            --active-bg: #B2A4BF;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        
+        body { 
+            font-family: "Hiragino Maru Gothic ProN", "PingFang TC", "Microsoft JhengHei", "Georgia", serif;
+            background-color: var(--bg); margin: 0; display: flex; justify-content: center; color: var(--text-dark); 
+        }
+
+        /* BTS Logo 背景浮水印 */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 250px; height: 250px;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="%23B2A4BF" opacity="0.06"><path d="M5 5 L18 8 L18 32 L5 35 Z M22 8 L35 5 L35 35 L22 32 Z" /></svg>');
+            background-repeat: no-repeat;
+            background-position: center;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .app-shell { width: 100%; max-width: 430px; background-color: var(--bg); min-height: 100vh; position: relative; padding-bottom: 110px; overflow-y: auto; }
+        
+        .page-section { display: none; padding: 20px; animation: fadeIn 0.3s ease; }
+        .page-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        /* 行程標題 & 滑塊 */
+        .day-scroller-box { background: #FFF; padding: 20px 10px 15px; border-radius: 0 0 30px 30px; margin-bottom: 20px; box-shadow: 0 4px 10px rgba(178,164,191,0.1); text-align: center; }
+        .day-list { display: flex; overflow-x: auto; gap: 8px; padding-bottom: 12px; scrollbar-width: none; justify-content: center; }
+        .day-card { flex: 0 0 65px; background: #FBFBFC; border-radius: 12px; padding: 8px 0; cursor: pointer; border: 1px solid #E8E4EE; display: flex; flex-direction: column; align-items: center; transition: 0.3s; }
+        .day-card.active { background: var(--active-bg); color: #FFF; border-color: var(--active-bg); }
+        .day-card .date-num { font-size: 14px; font-weight: 800; font-family: "Georgia", serif; }
+        .day-card .date-week { font-size: 11px; opacity: 0.7; margin-top: 2px; }
+        .slider-container { width: 25%; margin: 10px auto 0; }
+        .mini-slider { -webkit-appearance: none; width: 100%; height: 2px; background: #DCD6E0; outline: none; }
+        .mini-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; background: var(--text-dark); border-radius: 50%; border: 2px solid white; }
+
+        /* 分帳核心樣式 */
+        .finance-card { background: var(--text-dark); color: white; border-radius: 24px; padding: 22px; margin-bottom: 20px; }
+        .fin-input-group { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .fin-input-group span { font-size: 13px; opacity: 0.8; }
+        .fin-input-group b, .fin-input-group input { font-size: 17px; color: var(--accent); }
+        .fin-select-input { background: none; border: none; color: var(--accent); font-size: 17px; font-weight: bold; text-align: right; width: 120px; outline: none; font-family: inherit; }
+        .btn-sync { width: 100%; padding: 12px; background: var(--accent); color: white; border: none; border-radius: 12px; font-weight: bold; margin-top: 15px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+        /* 行程卡片：移除連結 */
+        .itin-card { border-left: 5px solid var(--accent); padding: 18px 20px; display: flex; flex-direction: column; gap: 6px; }
+        .itin-time { font-size: 14px; font-weight: bold; color: var(--accent); font-family: "Georgia", serif; }
+        .itin-main { font-size: 17px; font-weight: 500; line-height: 1.4; }
+
+        /* 總覽航班卡片 */
+        .flight-carousel { position: relative; width: 100%; overflow: hidden; padding: 5px 0; }
+        .flight-track { display: flex; transition: transform 0.4s ease; width: 200%; }
+        .flight-card-wrap { width: 50%; padding: 0 8px; }
+        .boarding-pass { background: #FFF; border-radius: 20px; padding: 20px; border-left: 15px solid var(--accent); box-shadow: 0 8px 20px rgba(178,164,191,0.1); position: relative; }
+        .airline-label { font-size: 10px; font-weight: 800; color: var(--accent); text-transform: uppercase; margin-bottom: 10px; display: block; font-family: "Georgia", serif; }
+        .route-info { display: flex; justify-content: space-between; align-items: center; margin: 10px 0; }
+        .route-info b { font-size: 26px; font-family: "Georgia", serif; font-weight: 700; }
+        .flight-meta { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-light); border-top: 1px dashed #EEE; padding-top: 10px; font-family: "Georgia", serif; }
+
+        /* 匯率 UI */
+        .ex-card { padding: 40px 20px; text-align: center; }
+        .ex-label { font-size: 11px; opacity: 0.6; display: block; margin-bottom: 5px; }
+        .ex-input { width: 100%; border: none; border-bottom: 2px solid #EEE; font-size: 28px; font-weight: 700; padding: 10px 0; outline: none; text-align: center; background: none; font-family: "Georgia", serif; }
+
+        /* 同步與備份按鈕 */
+        .backup-bar { display: flex; gap: 10px; margin-top: 30px; margin-bottom: 10px; }
+        .btn-backup { flex: 1; padding: 10px; border-radius: 10px; border: 1px solid var(--accent); background: white; color: var(--accent); font-size: 12px; font-weight: bold; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 5px; }
+
+        /* 通用組件 */
+        .card { background: var(--card); border-radius: 22px; padding: 18px; margin-bottom: 15px; position: relative; box-shadow: 0 4px 15px rgba(0,0,0,0.03); }
+        .btn-del { position: absolute; top: 15px; right: 15px; color: #DDD; background: none; border: none; cursor: pointer; }
+        .btn-add-main { width: 100%; padding: 12px; border: 1px dashed var(--accent); border-radius: 12px; background: none; color: var(--accent); font-weight: bold; cursor: pointer; font-family: inherit; }
+        
+        /* 底部導覽列 */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; max-width: 430px; height: 85px; background: #FFF; display: flex; justify-content: space-around; align-items: center; border-top: 1px solid #E8E4EE; padding-bottom: 20px; z-index: 1000; }
+        .nav-item { flex: 1; text-align: center; color: #D1CDD6; font-size: 10px; cursor: pointer; font-weight: bold; }
+        .nav-item.active { color: var(--accent); }
+        .nav-item i { font-size: 20px; margin-bottom: 4px; display: block; }
+        
+        [contenteditable="true"] { outline: none; transition: 0.2s; display: inline-block; min-width: 20px; }
+        [contenteditable="true"]:focus { background: rgba(178, 164, 191, 0.1); border-radius: 4px; }
+    </style>
+</head>
+<body>
+
+<div class="app-shell">
+    <div id="page-itinerary" class="page-section active" style="padding:0;">
+        <div class="day-scroller-box">
+            <h2 id="itin-title" contenteditable="true" onblur="saveItinTitle(this.innerText)" style="margin:0 0 15px 0; font-size:22px; color:var(--accent);">2026 釜山之旅 💜</h2>
+            <div class="day-list">
+                <div class="day-card active" onclick="setDay(1)"><span class="date-num">6/11</span><span class="date-week">(四)</span></div>
+                <div class="day-card" onclick="setDay(2)"><span class="date-num">6/12</span><span class="date-week">(五)</span></div>
+                <div class="day-card" onclick="setDay(3)"><span class="date-num">6/13</span><span class="date-week">(六)</span></div>
+                <div class="day-card" onclick="setDay(4)"><span class="date-num">6/14</span><span class="date-week">(日)</span></div>
+                <div class="day-card" onclick="setDay(5)"><span class="date-num">6/15</span><span class="date-week">(一)</span></div>
+            </div>
+            <div class="slider-container"><input type="range" class="mini-slider" id="daySlider" min="1" max="5" value="1" oninput="setDay(this.value)"></div>
+        </div>
+        <div id="itin-container" style="padding:0 20px;"></div>
+        <div style="padding:0 20px 30px;"><button class="btn-add-main" onclick="addItin()">+ 新增行程地點 💜</button></div>
+    </div>
+
+    <div id="page-split" class="page-section">
+        <h2 style="color:var(--accent)">分帳管理 💜</h2>
+        <div class="finance-card">
+            <div class="fin-input-group"><span>支出項目</span><b contenteditable="true" id="fin-item">烤肉總帳</b></div>
+            <div class="fin-input-group"><span>總金額 (TWD)</span><b contenteditable="true" id="fin-total">15200</b></div>
+            <div class="fin-input-group"><span>分帳人數</span><b contenteditable="true" id="fin-people">4</b></div>
+            <div class="fin-input-group">
+                <span>收款人</span>
+                <input list="member-list" id="fin-receiver" class="fin-select-input" value="成員 A">
+                <datalist id="member-list">
+                    <option value="成員 A"><option value="成員 B"><option value="成員 C"><option value="成員 D">
+                </datalist>
+            </div>
+            <button class="btn-sync" onclick="syncToLedger()"><i class="fa-solid fa-cloud-arrow-down"></i> 同步至記帳明細</button>
+        </div>
+        <h3 style="font-size:15px; margin-bottom:10px;"><i class="fa-solid fa-receipt"></i> 支出紀錄明細</h3>
+        <div id="ledger-list"></div>
+        <button class="btn-add-main" onclick="addLedger()">+ 新增自定義支出</button>
+    </div>
+
+    <div id="page-home" class="page-section">
+        <h2 contenteditable="true" style="color:var(--accent)">2026 釜山之旅總覽 💜</h2>
+        <div class="flight-carousel card" style="padding:10px;">
+            <div class="flight-track" id="flightTrack">
+                <div class="flight-card-wrap">
+                    <div class="boarding-pass">
+                        <span class="airline-label" contenteditable="true" id="air1">濟州航空 Jeju Air</span>
+                        <div class="route-info"><b contenteditable="true" id="dep1">TPE</b><i class="fa-solid fa-plane" style="color:var(--accent)"></i><b contenteditable="true" id="arr1">PUS</b></div>
+                        <div class="flight-meta"><span contenteditable="true" id="time1">02:50</span><span contenteditable="true" id="dur1">2h 30m</span></div>
+                    </div>
+                </div>
+                <div class="flight-card-wrap">
+                    <div class="boarding-pass" style="border-left-color:var(--text-dark);">
+                        <span class="airline-label" contenteditable="true" id="air2">長榮航空 EVA Air</span>
+                        <div class="route-info"><b contenteditable="true" id="dep2">PUS</b><i class="fa-solid fa-plane" style="transform:rotate(180deg); color:var(--accent)"></i><b contenteditable="true" id="arr2">TPE</b></div>
+                        <div class="flight-meta"><span contenteditable="true" id="time2">19:10</span><span contenteditable="true" id="dur2">2h 15m</span></div>
+                    </div>
+                </div>
+            </div>
+            <div style="display:flex; justify-content:center; gap:6px; margin-top:10px;">
+                <div class="dot" style="width:6px; height:6px; border-radius:50%; background:var(--text-dark);" onclick="slideF(0)"></div>
+                <div class="dot" style="width:6px; height:6px; border-radius:50%; background:#D1CDD6;" onclick="slideF(1)"></div>
+            </div>
+        </div>
+        <div class="card"><h3>🏠 住宿地點</h3><div contenteditable="true" id="home-stay">廣安里 Airbnb</div></div>
+        <div class="card"><h3>🧳 行李備忘</h3><div contenteditable="true" id="home-bag">• 護照、韓幣現金</div></div>
+        
+        <div class="backup-bar">
+            <button class="btn-backup" onclick="exportData()"><i class="fa-solid fa-share-nodes"></i> 匯出資料</button>
+            <button class="btn-backup" onclick="importData()"><i class="fa-solid fa-file-import"></i> 匯入資料</button>
+        </div>
+        <p style="font-size:10px; color:var(--text-light); text-align:center;">Borahae! 資料代碼同步功能 💜</p>
+    </div>
+
+    <div id="page-exchange" class="page-section">
+        <h2 style="color:var(--accent)">匯率工具 💜</h2>
+        <div class="card ex-card">
+            <span class="ex-label">台幣 TWD</span>
+            <input type="number" id="ex-twd" class="ex-input" placeholder="0" oninput="conv(this, 'krw')">
+            <div style="padding:15px; color:var(--accent);"><i class="fa-solid fa-arrow-right-arrow-left"></i></div>
+            <span class="ex-label">韓幣 KRW</span>
+            <input type="number" id="ex-krw" class="ex-input" placeholder="0" oninput="conv(this, 'twd')">
+        </div>
+    </div>
+
+    <nav class="bottom-nav">
+        <div class="nav-item active" onclick="nav('itinerary')"><i class="fa-solid fa-calendar-day"></i><span>行程</span></div>
+        <div class="nav-item" onclick="nav('split')"><i class="fa-solid fa-calculator"></i><span>分帳</span></div>
+        <div class="nav-item" onclick="nav('home')"><i class="fa-solid fa-house"></i><span>總覽</span></div>
+        <div class="nav-item" onclick="nav('exchange')"><i class="fa-solid fa-won-sign"></i><span>匯率</span></div>
+        <div class="nav-item" onclick="window.open('https://m.map.naver.com/')"><i class="fa-solid fa-map-location-dot"></i><span>地圖</span></div>
+    </nav>
+</div>
+
+<script>
+    let curDay = 1;
+    let appData = JSON.parse(localStorage.getItem('busan_v25_final')) || {
+        itin: { 1: [{t:"15:00", p:"抵達釜山 💜"}] },
+        itinTitles: { 1:"2026 釜山之旅", 2:"2026 釜山之旅", 3:"2026 釜山之旅", 4:"2026 釜山之旅", 5:"2026 釜山之旅" },
+        ledger: [],
+        finance: { item: "烤肉總帳", total: 15200, people: 4, receiver: "成員 A" },
+        home: { air1:"濟州航空 Jeju Air", dep1:"TPE", arr1:"PUS", time1:"02:50", dur1:"2h 30m", air2:"長榮航空 EVA Air", dep2:"PUS", arr2:"TPE", time2:"19:10", dur2:"2h 15m", stay:"廣安里 Airbnb", bag:"• 護照" }
+    };
+
+    function save() { localStorage.setItem('busan_v25_final', JSON.stringify(appData)); }
+
+    function nav(id) {
+        document.querySelectorAll('.page-section').forEach(p => p.classList.remove('active'));
+        document.getElementById('page-' + id).classList.add('active');
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        if(event) event.currentTarget.classList.add('active');
+        if(id === 'itinerary') renderItin();
+        if(id === 'split') renderLedger();
+        if(id === 'home') loadHome();
+    }
+
+    function setDay(day) {
+        curDay = parseInt(day);
+        document.querySelectorAll('.day-card').forEach((c, i) => c.classList.toggle('active', i === curDay-1));
+        document.getElementById('daySlider').value = day;
+        document.getElementById('itin-title').innerText = appData.itinTitles[curDay] + " 💜";
+        renderItin();
+    }
+
+    function saveItinTitle(t) { appData.itinTitles[curDay] = t.replace(" 💜", ""); save(); }
+
+    function renderItin() {
+        const container = document.getElementById('itin-container');
+        const items = appData.itin[curDay] || [];
+        container.innerHTML = items.map((i, idx) => `
+            <div class="card itin-card">
+                <button class="btn-del" onclick="delItin(${idx})"><i class="fa-solid fa-trash-can"></i></button>
+                <div class="itin-time" contenteditable="true" onblur="updateItin(${idx}, 't', this.innerText)">${i.t}</div>
+                <div class="itin-main" contenteditable="true" onblur="updateItin(${idx}, 'p', this.innerText)">${i.p}</div>
+            </div>`).join('');
+    }
+    function updateItin(idx, k, v) { appData.itin[curDay][idx][k] = v; save(); }
+    function addItin() { if(!appData.itin[curDay]) appData.itin[curDay]=[]; appData.itin[curDay].push({t:"12:00", p:"新景點 💜"}); renderItin(); save(); }
+    function delItin(idx) { appData.itin[curDay].splice(idx,1); renderItin(); save(); }
+
+    function syncToLedger() {
+        const item = document.getElementById('fin-item').innerText;
+        const total = parseFloat(document.getElementById('fin-total').innerText) || 0;
+        const people = parseInt(document.getElementById('fin-people').innerText) || 1;
+        const receiver = document.getElementById('fin-receiver').value;
+        const perPerson = Math.round(total / people);
+        const syncValue = `${item}結算: 總額$${total} / ${people}人 = 每人應付 NT$ ${perPerson.toLocaleString()} 給 ${receiver}`;
+        appData.ledger.unshift({ n: item + " 結算 💜", v: syncValue });
+        save(); renderLedger();
+        alert('已產出至記帳明細！');
+    }
+
+    function renderLedger() {
+        const list = document.getElementById('ledger-list');
+        let html = "";
+        appData.ledger.forEach((i, idx) => {
+            html += `<div class="card" style="border-left:5px solid var(--accent);"><button class="btn-del" onclick="delLedger(${idx})"><i class="fa-solid fa-trash-can"></i></button><div contenteditable="true" onblur="updateLedger(${idx}, 'n', this.innerText)" style="font-weight:bold;">${i.n}</div><div contenteditable="true" onblur="updateLedger(${idx}, 'v', this.innerText)" style="margin-top:8px; color:var(--accent); font-weight:bold; font-size:13px;">${i.v}</div></div>`;
+        });
+        list.innerHTML = html;
+        appData.finance = { item: document.getElementById('fin-item').innerText, total: document.getElementById('fin-total').innerText, people: document.getElementById('fin-people').innerText, receiver: document.getElementById('fin-receiver').value };
+        save();
+    }
+    function updateLedger(idx, k, v) { appData.ledger[idx][k] = v; save(); }
+    function addLedger() { appData.ledger.push({n:"新支出", v:"₩ 0"}); renderLedger(); }
+    function delLedger(idx) { appData.ledger.splice(idx,1); renderLedger(); }
+
+    function loadHome() {
+        const h = appData.home;
+        const ids = ['air1','dep1','arr1','time1','dur1','air2','dep2','arr2','time2','dur2'];
+        ids.forEach(id => { if(document.getElementById(id)) { document.getElementById(id).innerText = h[id]; document.getElementById(id).onblur = function(){ appData.home[id]=this.innerText; save(); }} });
+        document.getElementById('home-stay').innerText = h.stay; document.getElementById('home-stay').onblur = function(){ appData.home.stay=this.innerText; save(); };
+        document.getElementById('home-bag').innerText = h.bag; document.getElementById('home-bag').onblur = function(){ appData.home.bag=this.innerText; save(); };
+    }
+
+    function slideF(idx) { 
+        document.getElementById('flightTrack').style.transform = `translateX(-${idx*50}%)`;
+        document.querySelectorAll('.dot').forEach((d, i) => d.style.background = i === idx ? 'var(--text-dark)' : '#D1CDD6');
+    }
+    function conv(el, target) {
+        const val = parseFloat(el.value); const targetEl = document.getElementById('ex-'+target);
+        if(isNaN(val)) { targetEl.value=''; return; }
+        if(target==='krw') targetEl.value = Math.round(val * 41.5);
+        else targetEl.value = (val / 41.5).toFixed(1);
+    }
+
+    function exportData() {
+        const dataStr = btoa(encodeURIComponent(JSON.stringify(appData)));
+        navigator.clipboard.writeText(dataStr).then(() => alert('資料代碼已複製到剪貼簿！請貼給旅伴。'));
+    }
+    function importData() {
+        const dataStr = prompt('請貼入旅伴提供的資料代碼：');
+        if (dataStr) {
+            try {
+                const imported = JSON.parse(decodeURIComponent(atob(dataStr)));
+                appData = imported; save(); location.reload();
+            } catch(e) { alert('匯入失敗，請確認代碼是否正確。'); }
+        }
+    }
+
+    window.onload = () => { 
+        document.getElementById('fin-item').innerText = appData.finance.item;
+        document.getElementById('fin-total').innerText = appData.finance.total;
+        document.getElementById('fin-people').innerText = appData.finance.people;
+        document.getElementById('fin-receiver').value = appData.finance.receiver;
+        setDay(1);
+    };
+</script>
+</body>
+</html>
